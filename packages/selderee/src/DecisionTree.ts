@@ -355,6 +355,8 @@ function attrValueBranch<V> (
   };
 }
 
+const cssWhitespace = /[ \t\n\f\r]+/;
+
 /**
  * For a given attribute value selector, create a predicate function
  * to match it against actual attribute values.
@@ -362,13 +364,20 @@ function attrValueBranch<V> (
 function getAttrValuePredicate (
   sel: parseley.Ast.AttributeValueSelector,
 ): (actual: string) => boolean {
+  if (sel.value === '' && sel.matcher !== '=' && sel.matcher !== '|=') {
+    return () => false;
+  }
+  if (sel.matcher === '~=' && cssWhitespace.test(sel.value)) {
+    return () => false;
+  }
+
   if (sel.modifier === 'i') {
     const expected = sel.value.toLowerCase();
     switch (sel.matcher) {
       case '=':
         return actual => expected === actual.toLowerCase();
       case '~=':
-        return actual => actual.toLowerCase().split(/[ \t]+/).includes(expected);
+        return actual => actual.toLowerCase().split(cssWhitespace).includes(expected);
       case '^=':
         return actual => actual.toLowerCase().startsWith(expected);
       case '$=':
@@ -387,7 +396,7 @@ function getAttrValuePredicate (
       case '=':
         return actual => expected === actual;
       case '~=':
-        return actual => actual.split(/[ \t]+/).includes(expected);
+        return actual => actual.split(cssWhitespace).includes(expected);
       case '^=':
         return actual => actual.startsWith(expected);
       case '$=':

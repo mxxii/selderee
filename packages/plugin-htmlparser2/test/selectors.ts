@@ -6,6 +6,7 @@ import { hp2Builder } from '../src/hp2-builder.ts';
 
 const html = /* html */`<html><body>
   <div><p id="A" class="foo qux .">second</p><div id="B" baz>second</div></div>
+  <p id="C" class="card\n featured" data-tags="a\fb\rc\td e\u00a0f" title=" example "></p>
 </body></html>`;
 const dom = htmlparser2.parseDocument(html);
 
@@ -61,6 +62,32 @@ test('attribute value match', selectorsMacro, 'A', [
   '[class*="o q"]',
   '[id$=A][id|=A]',
   '#A',
+], true);
+
+test('class and word selectors split on CSS whitespace', selectorsMacro, 'C', [
+  '.card',
+  '[class~="card"]',
+  '[data-tags~=a]',
+  '[data-tags~=B i]',
+  '[data-tags~=c]',
+  '[data-tags~=d]',
+  '[data-tags~="e\u00a0f"]',
+], true);
+
+test('word selectors match whole words only', selectorsMacro, 'C', [
+  '[data-tags~=e]',
+  '[data-tags~=F i]',
+  '[class~="card featured"]',
+], false);
+
+test('empty words and substrings never match', selectorsMacro, 'C', [
+  '[title~=""]', '[title^=""]', '[title$=""]', '[title*=""]',
+  '[title~="" i]', '[title^="" i]', '[title$="" i]', '[title*="" i]',
+], false);
+
+test('an empty attribute can still match by equality', selectorsMacro, 'B', [
+  '[baz=""]',
+  '[baz="" i]',
 ], true);
 
 test('attribute value non-match', selectorsMacro, 'B', [
